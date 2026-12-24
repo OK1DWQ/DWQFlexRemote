@@ -1,46 +1,61 @@
 # DWQFlexRemote
 Node-red application for remote control of the Flexradio with club multiuser Control of access, usability and statistics
 
-# OL6D Remote Station – Node-RED Dashboard
+# OL6D Remote Station – Node-RED Dashboard (ver. 2.2)
 
-Kompletní ovládací a monitorovací rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje přehlednou správu operátorů, integraci s transceiverem **FlexRadio**, sledování aktivity na pásmu a ovládání staničního zázemí z jednoho webového dashboardu.
+Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), sledování aktivity na pásmu a ovládání napájení z jednoho webového dashboardu.
 
-![Dashboard Preview](images/dashboard-preview.png)
-*(Sem vlož screenshot svého hlavního dashboardu `Powers`.)*
+![OL6D Dashboard Preview](images/dashboard-preview.png)
 
 ---
 
 ## Hlavní funkce a vlastnosti
 
-### 1. Správa operátorů a přihlašování (`User_login`)
-* **Výběr aktivního operátora:** Přepínání mezi registrovanými operátory (např. `OK1DWQ`, `OK7PJ`, režim `Contest`) nebo uvolnění stanice stavem `Free`.
-* **Globální stav stanice:** Aktuálně přihlášený operátor je uložen v globální proměnné `userActive`, na kterou reagují ostatní části flow (např. nastavení limitů výkonu nebo profilů rádia).
+### 1. Správa operátorů a autentizace (`User activity`)
+* **Výběr a ověření operátora:** Přihlášení konkrétního operátora ze seznamu (např. `OK1DWQ`, `OK7PJ`, režim `Contest`) nebo uvolnění stanice stavem `Free`.
+* **Heslo pro povolení výkonu (`Password! – necessary for power`):** Odemknutí plného oprávnění a vyšších výkonových limitů je chráněno individuálním heslem operátora.
+* **Globální stav stanice:** Aktivní operátor je uložen v globální proměnné `userActive`, na kterou navazují pravidla oprávnění i načítání profilů rádia.
 
-### 2. Sledování aktivity operátora – User Idle Time & Uptime (`Powers` / `Master Central`)
-* **Přehled v reálném čase:** Na hlavní záložce dashboardu (`Powers`, skupina `Master Central`) se každou sekundu aktualizuje stav aktuálního operátora:
-  * volací značka přihlášeného uživatele,
-  * **Přihlášen:** celková doba od přihlášení operátora,
+### 2. Hlídání oprávnění – výkon, druh provozu a pásmo
+* **Individuální limity podle druhu provozu:** Každý operátor má přiděleny maximální povolené výkony zvlášť pro jednotlivé druhy provozu (např. `DIGI: 850 W | SSB: 1600 W | CW: 1500 W`).
+* **Kontrola oprávnění pásma a módu:** Systém průběžně vyhodnocuje aktuálně naladěné pásmo a zvolený druh provozu na transceiveru a porovnává je s oprávněním přihlášeného operátora (např. dle povolovacích podmínek nebo klubových pravidel).
+* **Okamžitá zpětná vazba na dashboardu:** Aktuálně platné výkonové limity se zobrazují přímo v panelu `User activity` a při změně nebo kontrole oprávnění vyskočí upozornění **Allowed Power Limit**.
+
+![Allowed Power Limit](images/RestrictionAccess.png)
+
+### 3. Softwarové ALC a ochrana koncového zesilovače (PA)
+* **Průběžný dohled nad výstupním výkonem:** Node-RED v reálném čase sleduje aktuální výstupní výkon koncového zesilovače a porovnává jej s povoleným limitem pro daného operátora a druh provozu.
+* **Okamžitý zásah při překročení limitu:** Jakmile výstupní výkon překročí stanovenou mez, systém zasáhne ve dvou krocích:
+  1. **Ihned zastaví vysílání (TX Stop)**, aby nedošlo k přebuzení koncového stupně nebo porušení povoleného výkonu.
+  2. **Automaticky sníží budící výkon transceiveru FlexRadio o 30 %**, takže při dalším zaklíčování operátor vysílá s bezpečným buzením.
+
+### 4. Sledování aktivity operátora – Login & Idle Time (`User activity`)
+* **Přehled v reálném čase:** Na hlavní záložce dashboardu (`Powers`) se každou sekundu aktualizuje:
+  * **Login:** celková doba od přihlášení aktuálního operátora,
   * **Idle:** doba nečinnosti od posledního zaklíčování (PTT) nebo změny kmitočtu (VFO).
-* **Automatický reset nečinnosti:** Jakýkoliv impuls z logiky rádia (zaklíčování PTT nebo přeladění VFO přes uzel `TX_FREQ_UPDATE`) okamžitě vynuluje Idle časovač. Ostatní operátoři tak na první pohled vidí, zda je stanice skutečně aktivně využívána, nebo ji někdo zapomněl uvolnit.
+* **Automatický reset nečinnosti:** Jakýkoliv impuls z logiky rádia (zaklíčování PTT nebo přeladění VFO přes uzel `TX_FREQ_UPDATE`) okamžitě vynuluje Idle časovač. Ostatní operátoři tak na první pohled poznají, zda je stanice aktivně využívána.
 
-### 3. Integrace s FlexRadio – Přepínání Globálních profilů
-* **Načtení profilu na jedno kliknutí:** Tlačítko **Načíst Profil** (`Force Global Profile`) ve skupině `User activity` vygeneruje a odešle příkaz `profile global load <JménoProfilu>` přímo do FlexRadia.
-* **Automatický návrat na výchozí profil:** Pokud je stanice uvolněna (stav `Free`), skript automaticky načte profil `Default`. Jinak načte profil odpovídající volací značce aktuálně přihlášeného operátora.
+### 5. Integrace s FlexRadio – Přepínání Globálních profilů
+* **Načtení profilu na jedno kliknutí:** Tlačítko **NAČÍST PROFIL** (`Force Global Profile`) vygeneruje a odešle příkaz `profile global load <JménoProfilu>` přímo do FlexRadia.
+* **Automatický výchozí profil:** Při uvolnění stanice (stav `Free`) skript automaticky načte profil `Default`; u přihlášeného operátora načte profil odpovídající jeho volací značce.
 
-### 4. Řízení napájení a staničních periferií *(k doplnění z `flows.json`)*
-* **Napájení (`Powers`):** *(doplň např. ovládání relé, zdrojů, zapínání rádia/PA)*
-* **Antény a rotátory:** *(doplň např. přepínání antén, ovládání rotátorů, azimutální mapu)*
-* **Telemetrie a ochrany:** *(doplň např. měření výkonu, SWR, teploty, napětí, limity výkonu)*
+### 6. Řízení napájení a periferií (`Powers`)
+* **Central ON/OFF:** Hlavní spínač pro centrální zapnutí/vypnutí napájení stanice.
+* **Ovládání a indikace klíčových prvků:**
+  * `FLEX POWER` – napájení transceiveru FlexRadio
+  * `AMP1 PWR` – napájení koncového zesilovače
+  * `Operate` – přepnutí zesilovače do režimu Operate / Standby
+  * `Rotator Ctrl` – napájení a stav ovládání anténního rotátoru
 
 ---
 
 ## Požadavky
 
-* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice) + FlexRadio transceiver
+* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice), FlexRadio transceiver, koncový zesilovač s telemetrií výkonu, síťová relé / ovládání napájení
 * **Software:**
   * Node-RED
   * `node-red-dashboard`
-  * *(doplň další použité palety, např. `node-red-contrib-flexradio`, MQTT, GPIO apod.)*
+  * *(doplň další použité palety ze souboru `~/.node-red/package.json`, např. `node-red-contrib-flexradio`, MQTT apod.)*
 
 ---
 
@@ -49,16 +64,17 @@ Kompletní ovládací a monitorovací rozhraní v **Node-RED** pro dálkově ovl
 ### 1. Import skriptu do Node-RED
 1. Stáhni soubor `flows.json` z tohoto repozitáře.
 2. Otevři editor Node-RED v prohlížeči.
-3. V pravém horním menu zvol **Import** (nebo stiskni `Ctrl + I`), vlož obsah `flows.json` a klikni na **Import**.
+3. V pravém horním menu zvol **Import** (nebo `Ctrl + I`), vlož obsah `flows.json` a klikni na **Import**.
 4. Klikni na **Deploy**.
 
 ### 2. Přizpůsobení pro vlastní stanici
-* **Operátoři a profily:** V záložce `User_login` uprav seznam volacích značek v přihlašovací roletce tak, aby názvy odpovídaly názvům Globálních profilů uložených ve tvém FlexRadiu (případně uprav mapování ve function nodu `Vytvoř příkaz pro profil`).
+* **Operátoři, hesla a limity:** V záložce `User_login` uprav seznam operátorů, jejich hesla a výkonové/pásmové limity pro `DIGI`, `SSB` a `CW`. Názvy operátorů by měly odpovídat názvům Globálních profilů ve FlexRadiu.
+* **Softwarové ALC:** Ověř napojení vstupu aktuálního výstupního výkonu z měřiče/PA a výstupu pro ovládání TX a budícího výkonu FlexRadia.
 * **Propojení událostí aktivity:** V záložce `Station master` zkontroluj napojení uzlů `TX_FREQ_UPDATE` (vstup ze změny PTT/VFO) a `USER_LOGIN_UPDATE` (vstup z přihlášení uživatele).
-* **IP adresy a porty:** Nastav IP adresu svého FlexRadia a případných dalších síťových periferií.
+* **Síťové parametry:** Nastav IP adresu svého FlexRadia, PA a reléových modulů.
 
 ### 3. Automatické spouštění po restartu Raspberry Pi
-Aby se dashboard po výpadku proudu nebo restartu Raspberry Pi sám spustil, povol systémovou službu `systemd`:
+Aby se dashboard po výpadku napájení nebo restartu sám spustil, povol službu `systemd`:
 
 ```bash
 sudo systemctl enable nodered.service
