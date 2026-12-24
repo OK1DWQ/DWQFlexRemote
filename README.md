@@ -3,6 +3,8 @@ Node-red application for remote control of the Flexradio with club multiuser Con
 
 # OL6D Remote Station – Node-RED Dashboard (ver. 2.2)
 
+🇬🇧 **[Read in English](#english-version)**
+
 Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), řízení anténního systému včetně propojení se **Stream Deckem**, sledování aktivity na pásmu, ovládání napájení, dlouhodobé statistiky využití stanice i monitoring teplot z jednoho webového dashboardu.
 
 ![OL6D Dashboard Preview](images/dashboard-preview.png)
