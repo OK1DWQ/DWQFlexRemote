@@ -3,18 +3,35 @@ Node-red application for remote control of the Flexradio with club multiuser Con
 
 # OL6D Remote Station – Node-RED Dashboard (ver. 2.2)
 
-Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), sledování aktivity na pásmu a ovládání napájení z jednoho webového dashboardu.
+Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), sledování aktivity na pásmu, ovládání napájení i dlouhodobé statistiky využití stanice z jednoho webového dashboardu.
 
 ![OL6D Dashboard Preview](images/dashboard-preview.png)
+
+---
+
+## Struktura menu dashboardu
+
+Rozhraní dashboardu je rozděleno do 8 přehledných sekcí v levém navigačním menu:
+
+* **`Powers`** – hlavní přehledová obrazovka: centrální zapínání/vypínání stanice, napájení periferií, přihlašování operátorů, limity výkonu a aktivita uživatele (Login/Idle).
+* **`Radio`** – ovládání a stavové informace transceiveru FlexRadio.
+* **`Antennas`** – přepínání antén a ovládání anténního systému / rotátoru.
+* **`Temperature`** – monitoring teplot klíčových částí stanice.
+* **`RF-KIT amp`** – telemetrie, stav a řízení koncového zesilovače RF-KIT.
+* **`Settings`** – konfigurační parametry stanice a dashboardu.
+* **`Version`** – informace o aktuální verzi dashboardu a přehled změn.
+* **`HAM Databáze`** – dlouhodobé statistiky využití stanice jednotlivými operátory.
+
+![Struktura menu dashboardu](images/MenuStructure.png)
 
 ---
 
 ## Hlavní funkce a vlastnosti
 
 ### 1. Správa operátorů a autentizace (`User activity`)
-* **Výběr a ověření operátora:** Přihlášení konkrétního operátora ze seznamu (např. `OK1DWQ`, `OK7PJ`, režim `Contest`) nebo uvolnění stanice stavem `Free`.
+* **Výběr a ověření operátora:** Přihlášení konkrétního operátora ze seznamu (např. `OK1DWQ`, `OK7PJ`, `SP4WRF`, režim `Contest`) nebo uvolnění stanice stavem `Free`.
 * **Heslo pro povolení výkonu (`Password! – necessary for power`):** Odemknutí plného oprávnění a vyšších výkonových limitů je chráněno individuálním heslem operátora.
-* **Globální stav stanice:** Aktivní operátor je uložen v globální proměnné `userActive`, na kterou navazují pravidla oprávnění i načítání profilů rádia.
+* **Globální stav stanice:** Aktivní operátor je uložen v globální proměnné `userActive`, na kterou navazují pravidla oprávnění, načítání profilů rádia i zápis do statistik.
 
 ### 2. Hlídání oprávnění – výkon, druh provozu a pásmo
 * **Individuální limity podle druhu provozu:** Každý operátor má přiděleny maximální povolené výkony zvlášť pro jednotlivé druhy provozu (např. `DIGI: 850 W | SSB: 1600 W | CW: 1500 W`).
@@ -47,15 +64,22 @@ Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro d�
   * `Operate` – přepnutí zesilovače do režimu Operate / Standby
   * `Rotator Ctrl` – napájení a stav ovládání anténního rotátoru
 
+### 7. Dlouhodobé statistiky využití stanice (`HAM Databáze`)
+* **Přehled po operátorech a obdobích:** Záložka `HAM Databáze` zobrazuje dlouhodobé statistiky formou přehledného sloupcového grafu pro jednotlivé operátory a režimy (např. `Contest`, `OK1DWQ`, `OK7PJ`, `SP4WRF`). Pomocí rozbalovacího menu **Zobrazit statistiku za** lze přepínat sledované časové období (např. *Minulý měsíc*).
+* **Poměrové vyhodnocení vytížení stanice:** Statistika slouží jako praktický podklad pro vyhodnocení, v jakém poměru jednotliví operátoři stanici během sledovaného období využívali (např. pro klubový přehled aktivity nebo spravedlivé rozpočítání provozních nákladů).
+* **Poznámka k metodice:** Sledovaný údaj představuje kumulativní součet vzorků okamžitého vyzářeného výkonu v čase. Jedná se **výhradně o poměrový ukazatel** vzájemného využití stanice, nikoli o přesně měřenou fyzikální veličinu (nejde o kalibrované měření spotřeby energie v kWh).
+
+![Dlouhodobé statistiky – HAM Databáze](images/ham-database-stats.png)
+
 ---
 
 ## Požadavky
 
-* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice), FlexRadio transceiver, koncový zesilovač s telemetrií výkonu, síťová relé / ovládání napájení
+* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice), FlexRadio transceiver, koncový zesilovač RF-KIT (nebo jiný PA s telemetrií výkonu), síťová relé / ovládání napájení
 * **Software:**
   * Node-RED
   * `node-red-dashboard`
-  * *(doplň další použité palety ze souboru `~/.node-red/package.json`, např. `node-red-contrib-flexradio`, MQTT apod.)*
+  * *(doplň další použité palety ze souboru `~/.node-red/package.json`, např. `node-red-contrib-flexradio`, databázový uzel apod.)*
 
 ---
 
