@@ -3,7 +3,7 @@ Node-red application for remote control of the Flexradio with club multiuser Con
 
 # OL6D Remote Station – Node-RED Dashboard (ver. 2.2)
 
-Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), sledování aktivity na pásmu, ovládání napájení i dlouhodobé statistiky využití stanice z jednoho webového dashboardu.
+Kompletní ovládací, monitorovací a ochranné rozhraní v **Node-RED** pro dálkově ovládanou radioamatérskou stanici **OL6D**. Projekt běží na **Raspberry Pi** a zajišťuje správu operátorů s individuálními oprávněními, integraci s transceiverem **FlexRadio**, softwarovou ochranu koncového zesilovače (ALC), sledování aktivity na pásmu, ovládání napájení, dlouhodobé statistiky využití stanice i monitoring teplot s možností automatizace z jednoho webového dashboardu.
 
 ![OL6D Dashboard Preview](images/dashboard-preview.png)
 
@@ -16,7 +16,7 @@ Rozhraní dashboardu je rozděleno do 8 přehledných sekcí v levém navigačn�
 * **`Powers`** – hlavní přehledová obrazovka: centrální zapínání/vypínání stanice, napájení periferií, přihlašování operátorů, limity výkonu a aktivita uživatele (Login/Idle).
 * **`Radio`** – ovládání a stavové informace transceiveru FlexRadio.
 * **`Antennas`** – přepínání antén a ovládání anténního systému / rotátoru.
-* **`Temperature`** – monitoring teplot klíčových částí stanice.
+* **`Temperature`** – monitoring teplot z čidel DS18B20 (aktuální hodnoty, grafy vývoje a podklad pro automatizaci).
 * **`RF-KIT amp`** – telemetrie, stav a řízení koncového zesilovače RF-KIT.
 * **`Settings`** – konfigurační parametry stanice a dashboardu.
 * **`Version`** – informace o aktuální verzi dashboardu a přehled změn.
@@ -71,15 +71,25 @@ Rozhraní dashboardu je rozděleno do 8 přehledných sekcí v levém navigačn�
 
 ![Dlouhodobé statistiky – HAM Databáze](images/ham-database-stats.png)
 
+### 8. Monitoring teploty a možnosti automatizace (`Temperature`)
+* **Škálovatelné měření až z 256 čidel:** Systém umožňuje současně sledovat teplotu až z **256 digitálních čidel DS18B20** (např. po sběrnici 1-Wire) rozmístěných po stanici – od teploty v hamshacku (`HamShack`) přes rozvaděče, zdroje až po venkovní teplotu nebo vybrané části anténní techniky.
+* **Vizualizace v reálném čase i v historii:** Každé sledované místo lze zobrazit jak na přehledném budíku (gauge) s aktuální teplotou, tak v liniovém grafu vývoje teploty v čase.
+* **Připraveno pro navazující automatizaci:** Naměřené hodnoty v Node-RED lze snadno využít jako spouštěče pro automatické řízení zázemí stanice, například:
+  * **aktivní chlazení / větrání** hamshacku nebo rozvaděče při překročení nastavené letní teploty,
+  * **zimní přihřívání** (temperování) nevytápěné remote kóty proti mrazu a kondenzaci vlhkosti,
+  * **bezpečnostní alarmy a notifikace** při nebezpečném přehřátí nebo poklesu teploty pod kritickou mez.
+
+![Monitoring teploty – DS18B20 HamShack](images/temperature.png)
+
 ---
 
 ## Požadavky
 
-* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice), FlexRadio transceiver, koncový zesilovač RF-KIT (nebo jiný PA s telemetrií výkonu), síťová relé / ovládání napájení
+* **Hardware:** Raspberry Pi (nebo jiný Linux server v síti stanice), FlexRadio transceiver, koncový zesilovač RF-KIT (nebo jiný PA s telemetrií výkonu), síťová relé / ovládání napájení, teplotní čidla DS18B20 (1-Wire)
 * **Software:**
   * Node-RED
   * `node-red-dashboard`
-  * *(doplň další použité palety ze souboru `~/.node-red/package.json`, např. `node-red-contrib-flexradio`, databázový uzel apod.)*
+  * *(doplň další použité palety ze souboru `~/.node-red/package.json`, např. `node-red-contrib-flexradio`, 1-Wire / DS18B20 uzel, databázový uzel apod.)*
 
 ---
 
@@ -95,6 +105,7 @@ Rozhraní dashboardu je rozděleno do 8 přehledných sekcí v levém navigačn�
 * **Operátoři, hesla a limity:** V záložce `User_login` uprav seznam operátorů, jejich hesla a výkonové/pásmové limity pro `DIGI`, `SSB` a `CW`. Názvy operátorů by měly odpovídat názvům Globálních profilů ve FlexRadiu.
 * **Softwarové ALC:** Ověř napojení vstupu aktuálního výstupního výkonu z měřiče/PA a výstupu pro ovládání TX a budícího výkonu FlexRadia.
 * **Propojení událostí aktivity:** V záložce `Station master` zkontroluj napojení uzlů `TX_FREQ_UPDATE` (vstup ze změny PTT/VFO) a `USER_LOGIN_UPDATE` (vstup z přihlášení uživatele).
+* **Teplotní čidla:** Zkontroluj povolení 1-Wire rozhraní na Raspberry Pi (`raspi-config`) a přiřaď adresy svých čidel DS18B20.
 * **Síťové parametry:** Nastav IP adresu svého FlexRadia, PA a reléových modulů.
 
 ### 3. Automatické spouštění po restartu Raspberry Pi
